@@ -1,0 +1,5 @@
+data/
+bench/
+**/__pycache__
+.git
+*.pyc
