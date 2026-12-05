@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+/* RackSide. A work-order system for a dark data hall: quiet ink surfaces ruled like a logbook, one signal colour
+   for the next action, and the asset tag (the label the technician physically matches) as the only bright object. */
+:root{
+  --ink:#120D0B; --panel:#1A1411; --raise:#221A16; --rule:#2C2420; --rule2:#3A302A;
+  --text:#EFE7DF; --muted:#A39388; --dim:#6F625A;
+  --signal:#E8641B; --on-signal:#160A04;
+  --ok:#6BBF8A; --wait:#E9B949; --stop:#E5564B;
+  --tag:#ECE5D8; --tag-ink:#17110D; --tag-rule:#C9BFAE;
+  --mono:'IBM Plex Mono',ui-monospace,monospace; --cond:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;
+  /* legacy names used by page scripts */
+  --bg:var(--ink); --surf:var(--panel); --deep:var(--panel); --line:var(--rule2); --line2:var(--rule);
+  --soft:#D9CCC1; --or:var(--signal); --on-or:var(--on-signal); --red:var(--stop); --yel:var(--wait); --grn:var(--ok);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--text);font:15px/1.5 'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--text);text-decoration-color:var(--signal);text-underline-offset:3px}a:hover{color:var(--signal)}
+h1{font:600 26px/1.15 var(--cond);letter-spacing:-.01em;margin:0}
+h2{font:600 17px/1.25 var(--cond);margin:0}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}.soft{color:var(--soft)}.small{font-size:13px}
+button,select,input,textarea{font:inherit;color:inherit}
+
+/* Controls: square-shouldered, tool-like. Orange only for the one next action. */
+button{cursor:pointer;border-radius:6px;height:48px;padding:0 18px;font:600 15px/1 'IBM Plex Sans',sans-serif;border:1px solid var(--signal);background:var(--signal);color:var(--on-signal)}
+button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:default}
+button.ghost{background:transparent;color:var(--text);border-color:var(--rule2);font-weight:500}
+button.ghost:hover{border-color:var(--muted);filter:none}
+button.danger{background:transparent;color:#F28C82;border-color:#5B2D28;font-weight:500}
+button.good{background:var(--ok);border-color:var(--ok);color:#0B1C12}
+button.small{height:38px;padding:0 14px;font-size:14px}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+input,select,textarea{background:var(--ink);border:1px solid var(--rule2);border-radius:6px;padding:0 12px;height:44px}
+textarea{height:auto;padding:10px 12px;resize:vertical;line-height:1.45}
+label.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+
+/* Panels: ruled, not floating. */
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.warn{border-left:3px solid var(--wait)}.card.ok{border-left:3px solid var(--ok)}
+.card.bad{border-left:3px solid var(--stop);background:#1E1210}
+
+/* Status marks: a short bar, not a dot cloud. */
+.dot{width:8px;height:8px;border-radius:1px;flex:none;display:inline-block}
+.dot.s8{width:7px;height:7px}.dot.ring{outline:2px solid rgba(232,100,27,.35);outline-offset:1px}
+.d-done{background:var(--ok)}.d-current{background:var(--signal)}.d-waiting{background:var(--wait)}.d-stopped{background:var(--stop)}.d-todo{border:1px solid var(--dim)}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;border-radius:4px;padding:2px 8px;border:1px solid var(--rule2);color:var(--soft);font-family:var(--mono)}
+.chip.ok{border-color:#2F5A42;color:#A9DDBE}.chip.warn{border-color:#6A5520;color:var(--wait)}.chip.bad{border-color:#6E2B24;color:#F4A79F}
+
+/* Status ledger replaces the gradient banner: numbers in a ruled row. */
+.hero,.ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border-top:1px solid var(--rule2);border-bottom:1px solid var(--rule2);background:none;border-radius:0;padding:0;gap:0}
+.hero>div,.ledger>div{padding:12px 14px 12px 0;display:flex;flex-direction:column;gap:2px}
+.hero>div+div,.ledger>div+div{padding-left:14px;border-left:1px solid var(--rule)}
+.hero b,.ledger b{font:600 28px/1 var(--cond);font-variant-numeric:tabular-nums}
+.hero span,.ledger span{font-size:12.5px;color:var(--muted)}
+
+/* The asset tag: the one bright object. */
+.tag{background:var(--tag);color:var(--tag-ink);border-radius:3px;padding:12px 14px 10px;position:relative;
+     box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.tag .tag-head{display:flex;justify-content:space-between;align-items:baseline;font:600 12px/1 var(--cond);color:#5A4E42;padding-bottom:8px;border-bottom:1px solid var(--tag-rule)}
+.tag .tag-grid{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:0;padding-top:8px}
+.tag .tag-grid>div{display:flex;flex-direction:column;gap:2px;padding-right:10px}
+.tag .tag-grid>div+div{padding-left:10px;border-left:1px solid var(--tag-rule)}
+.tag small{font:500 11.5px/1 var(--cond);color:#6A5D50}
+.tag b{font:600 24px/1.1 var(--mono);letter-spacing:-.02em;color:var(--tag-ink);white-space:nowrap}
+.tag .tag-grid>div:first-child{min-width:64px}
+.tag .serial b{font-size:17px;letter-spacing:0;padding-top:4px}
+.tag .bars{height:16px;margin-top:9px;background:repeating-linear-gradient(90deg,#17110D 0 2px,transparent 2px 3px,#17110D 3px 4px,transparent 4px 7px,#17110D 7px 10px,transparent 10px 11px);opacity:.85}
+.tag.blank b{color:#8F8273}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:600 12.5px/1.2 var(--cond);color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--rule2)}
+td{padding:11px 12px;border-top:1px solid var(--rule);vertical-align:top}
+tbody tr:hover td{background:var(--raise)}
+.scroll{overflow-x:auto}
+.err{color:#F28C82;font-size:13px;min-height:1em}
+.empty{color:var(--muted);padding:12px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+#vsDot.v-connecting,#vsDot.v-reconnecting{background:var(--wait)}#vsDot.v-ready{background:var(--muted)}
+#vsDot.v-listening{background:var(--ok);animation:rs-pulse 1.4s ease-in-out infinite}#vsDot.v-speaking{background:var(--signal);animation:rs-pulse .7s ease-in-out infinite}
+#vsDot.v-unavailable{background:var(--stop)}
+@keyframes rs-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#vsDot{animation:none!important}}

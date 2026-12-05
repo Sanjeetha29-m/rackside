@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#120D0B">
+<title>RackSide approvals</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main style="max-width:480px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:center;gap:10px"><span style="width:14px;height:14px;background:var(--signal);border-radius:2px;display:inline-block;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)" aria-hidden="true"></span><span style="font:700 18px/1 var(--cond)">RackSide</span><span class="muted" style="font:600 15px/1 var(--cond)">Approvals</span></div>
+  <label class="field">Your name<input id="who" autocomplete="name" placeholder="Name and role, as it should appear in the record"></label>
+  <div id="list" aria-live="polite"><p class="empty">No approvals waiting.</p></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+try { $('who').value = localStorage.getItem('rs_approver') || ''; } catch (_) {}
+$('who').oninput = () => { try { localStorage.setItem('rs_approver', $('who').value); } catch (_) {} };
+const NAMES = { locate: 'Asset found in the CMDB', health: 'Array health', port_check: 'Port check', psu_check: 'PSU check', policy: 'Change policy', duplicate: 'Open RMA' };
+let shown = '';
+async function refresh() {
+  const items = await (await fetch('/api/approvals?status=pending')).json();
+  const key = items.map(a => a.approval_id).join();
+  if (key === shown) return;           // don't wipe a note being typed
+  shown = key;
+  $('list').innerHTML = items.length ? items.map(a => `
+  <section class="card warn" data-id="${esc(a.approval_id)}">
+    <div style="display:flex;align-items:center;gap:8px"><span class="dot d-waiting"></span><span class="small" style="color:var(--yel)">${esc(a.reasons.join('; '))}</span></div>
+    <div class="tag"><div class="tag-head"><span>${esc(a.asset.asset_id || '')}</span><span class="mono">${esc(a.asset.array_id || a.asset.switch_id || '')}</span></div>
+      <div class="tag-grid"><div><small>Rack</small><b>${esc(a.asset.rack || '–')}</b></div><div><small>${String(a.asset.slot || '').startsWith('PSU') ? 'PSU' : a.asset.switch_id ? 'Port' : 'Slot'}</small><b>${esc(a.asset.slot || '–')}</b></div><div class="serial"><small>Serial</small><b>${esc(a.asset.serial || '–')}</b></div></div>
+      <div class="bars" aria-hidden="true"></div></div>
+    <span style="font-size:15px;line-height:1.45">${esc(a.summary)}</span>
+    <span class="mono small muted">${esc(a.run_id)}</span>
+    <div style="border-top:1px solid var(--line2);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:14px">
+      <span class="small muted">Checked by RackSide</span>
+      ${a.checks.map(c => `<div style="display:flex;gap:10px;align-items:baseline"><span class="dot s8 ${c.outcome === 'pass' ? 'd-done' : 'd-waiting'}"></span><span>${esc(NAMES[c.step] || c.step)}${c.detail ? ': ' + esc(c.detail) : ': passed'}</span></div>`).join('')}
+      <div style="display:flex;gap:10px;align-items:baseline" class="muted"><span class="dot s8 d-todo"></span>Label photo comes after your decision</div>
+    </div>
+    <label class="field">Note for the record (optional)<textarea rows="2" data-note></textarea></label>
+    <div class="err" data-err role="alert"></div>
+    ${a.connected ? '' : '<span class="small muted">The technician is not connected right now. Your decision applies when they reconnect.</span>'}
+    <div style="display:flex;gap:12px"><button class="danger" data-decide="rejected">Reject</button><button class="good" style="flex:1" data-decide="approved">Approve</button></div>
+  </section>`).join('') : '<p class="empty">No approvals waiting. New requests appear here automatically.</p>';
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-decide]'); if (!b) return;
+  const card = b.closest('[data-id]'), err = card.querySelector('[data-err]');
+  if (!$('who').value.trim()) { err.textContent = 'Enter your name first.'; $('who').focus(); return; }
+  b.disabled = true;
+  const r = await fetch(`/api/approvals/${card.dataset.id}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ decision: b.dataset.decide, approver: $('who').value.trim(), note: card.querySelector('[data-note]').value }) });
+  const j = await r.json();
+  if (!r.ok || j.ok === false) { err.textContent = j.reason || 'Could not save the decision.'; b.disabled = false; return; }
+  shown = ''; refresh();
+});
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

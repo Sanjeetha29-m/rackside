@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120D0B">
+<title>RackSide</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:16px 16px 12px}
+.brand{font:700 18px/1 var(--cond);letter-spacing:-.01em}
+.mark{width:14px;height:14px;background:var(--signal);border-radius:2px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.pad{padding:0 16px}
+.section-head{display:flex;align-items:flex-end;gap:18px;padding:18px 16px 0;border-bottom:1px solid var(--rule)}
+.tabs button{height:auto;padding:0 0 10px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font:600 15px/1 var(--cond)}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--signal)}
+.tabs{display:flex;gap:18px}
+.list{display:flex;flex-direction:column;padding:0 0 24px}
+.wo{display:grid;grid-template-columns:4px 1fr auto;gap:0 14px;align-items:center;padding:14px 16px 14px 0;border-bottom:1px solid var(--rule)}
+.wo .stripe{align-self:stretch;background:var(--dim)}.wo .stripe.critical{background:var(--stop)}.wo .stripe.major{background:var(--wait)}
+.wo .stripe.done{background:var(--ok)}.wo .stripe.waiting{background:var(--wait)}.wo .stripe.stopped{background:var(--stop)}.wo .stripe.current{background:var(--signal)}
+.wo h3{margin:0;font:600 17px/1.2 var(--cond)}
+.wo .where{font:500 14px/1.4 var(--mono);color:var(--soft);margin-top:3px}
+.wo .code{font:400 12px/1.4 var(--mono);color:var(--dim)}
+.wo .state{font:500 13px/1 var(--cond);color:var(--muted);text-align:right}
+.steps{list-style:none;margin:12px 16px 0;padding:0;border-top:1px solid var(--rule)}
+.step{display:grid;grid-template-columns:26px 104px 1fr;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.step .num{font:500 12px/1 var(--mono);color:var(--dim)}
+.step .n{font-weight:500}.step .d{font-size:13px;color:var(--muted)}
+.step.done .num{color:var(--ok)}.step.todo .n,.step.todo .d{color:var(--dim)}
+.step.current,.step.waiting,.step.stopped{background:var(--raise);margin:0 -16px;padding:10px 16px;grid-template-columns:26px 104px 1fr;box-shadow:inset 3px 0 0 var(--signal)}
+.step.waiting{box-shadow:inset 3px 0 0 var(--wait)}.step.stopped{box-shadow:inset 3px 0 0 var(--stop)}
+.step.current .n,.step.waiting .n,.step.stopped .n{font-weight:600}
+.step.current .num{color:var(--signal)}.step.waiting .num{color:var(--wait)}.step.stopped .num{color:var(--stop)}
+.say{display:flex;flex-direction:column;gap:8px;padding:14px 0 4px}
+.say .who{display:flex;align-items:center;gap:8px;font:600 12.5px/1 var(--cond);color:var(--muted)}
+.say p{margin:0;font-size:18px;line-height:1.45}
+.bar{position:sticky;bottom:0;margin-top:auto;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:var(--ink)}
+#mic{height:62px;font-size:17px;background:var(--panel);color:var(--text);border:1px solid var(--rule2)}
+#mic.on{background:var(--signal);color:var(--on-signal);border-color:var(--signal)}
+#stop[hidden]+#mic{grid-column:1/-1}
+.photo-btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:6px;background:var(--signal);color:var(--on-signal);font-weight:600;cursor:pointer}
+.acts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;border-top:1px solid var(--rule)}
+.acts li{display:grid;grid-template-columns:22px 1fr;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px;color:var(--soft)}
+.acts li::before{content:counter(a);counter-increment:a;font:500 12px/1.6 var(--mono);color:var(--dim)}
+.acts{counter-reset:a}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HOME -->
+  <section id="home">
+    <div class="top"><span class="mark" aria-hidden="true"></span><span class="brand">RackSide</span><span class="mono small muted" style="margin-left:auto">CHN-1  Hall 2</span></div>
+    <div class="pad"><div class="ledger" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b id="hFaults">–</b><span>open faults</span></div><div><b id="hWait">–</b><span>waiting for L2</span></div><div><b id="hStops">–</b><span>safety stops today</span></div></div></div>
+    <div class="section-head"><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="jobs">Work orders</button><button role="tab" aria-selected="false" data-tab="history">History</button></div></div>
+    <div class="list" id="jobs"></div>
+    <div class="list" id="history" hidden></div>
+  </section>
+
+  <!-- JOB -->
+  <section id="job" hidden style="display:flex;flex-direction:column;min-height:100vh">
+    <div class="top" style="padding-bottom:10px">
+      <button class="ghost" id="back" aria-label="Back to work orders" style="width:40px;height:40px;padding:0;border:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1 id="jTitle" style="font-size:20px;flex:1;min-width:0"></h1>
+      <span id="jMode" class="chip"></span>
+    </div>
+    <div class="pad"><div class="tag blank" id="tag" aria-label="Asset tag">
+      <div class="tag-head"><span id="tagId">Asset not identified yet</span><span id="jLoc" class="mono"></span></div>
+      <div class="tag-grid"><div><small>Rack</small><b id="tagRack">–</b></div><div><small id="tagUnitLabel">Slot</small><b id="tagUnit">–</b></div><div class="serial"><small>Serial</small><b id="tagSerial">–</b></div></div>
+      <div class="bars" aria-hidden="true"></div>
+    </div></div>
+    <ol class="steps" id="rail" aria-label="Job steps"></ol>
+
+    <div class="pad" style="display:flex;flex-direction:column;gap:12px;margin-top:4px">
+      <div class="say" id="promptCard"><div class="who"><span>RackSide</span><span id="vs" style="margin-left:auto;display:inline-flex;align-items:center;gap:7px;font:500 12.5px/1 'IBM Plex Sans',sans-serif" aria-live="polite"><span class="dot s8" id="vsDot"></span><span id="vsText">Connecting</span></span></div><p id="prompt"></p></div>
+
+      <div id="photoCard" class="card" hidden>
+        <label class="photo-btn" for="photo">Take label photo</label>
+        <input id="photo" class="sr" type="file" accept="image/*" capture="environment">
+        <div id="photoResult" class="small muted" aria-live="polite"></div>
+      </div>
+
+      <div id="rbCard" class="card" hidden>
+        <h2>Read-back</h2>
+        <span class="sr"><b id="rbRack"></b><b id="rbSlot"></b><b id="rbSerial"></b></span>
+        <span id="rbText" style="font-size:16px;line-height:1.5"></span>
+        <ol id="rbActions" class="acts"></ol>
+        <strong style="font:600 17px/1.2 var(--cond)">Say yes to go ahead</strong>
+        <span class="small muted">Nothing changes until RackSide hears a clear yes after the full read-back. Say no or wait to stop.</span>
+        <button class="ghost small" id="reread" style="align-self:flex-start">Read it again</button>
+      </div>
+
+      <div id="stopCard" class="card bad" hidden>
+        <div style="display:flex;align-items:center;gap:10px"><span class="dot d-stopped"></span><span class="small" style="color:#FFB0A8" id="stopBy"></span></div>
+        <h1 style="font-size:24px">Job stopped</h1><span id="stopReason" style="font-size:16px;line-height:1.5;color:#F1D6D2"></span>
+        <span class="small muted">The stop and everything RackSide read are saved to this job's evidence.</span>
+      </div>
+
+      <div id="doneCard" class="card ok" hidden>
+        <div style="display:flex;align-items:center;gap:10px"><span class="dot d-done"></span><strong>Job complete, every write read back</strong></div>
+        <span id="doneText" style="font-size:16px"></span>
+      </div>
+
+      <form id="typeForm" style="display:flex;gap:8px"><input id="typed" placeholder="Type instead of speaking" style="flex:1" aria-label="Type instead of speaking"><button class="ghost small" type="submit">Send</button></form>
+      <div id="err" class="err" role="alert"></div>
+    </div>
+
+    <div class="bar"><button class="danger" id="stop" style="height:62px">Stop job</button><button id="mic" aria-pressed="false">Tap to talk</button></div>
+  </section>
+</div>
+<script src="/static/audio.js"></script>
+<script src="/static/tech.js"></script>
+</body>
+</html>

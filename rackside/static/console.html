@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RackSide console</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.shell{display:flex;flex-wrap:wrap;min-height:100vh}
+aside{flex:1 1 200px;max-width:230px;padding:24px 14px;border-right:1px solid var(--line2);display:flex;flex-direction:column;gap:4px}
+aside a{display:flex;align-items:center;height:40px;padding:0 12px;border-radius:4px;font-family:var(--cond);font-weight:500;font-size:15px;text-decoration:none;font-size:14px;color:var(--muted)}
+aside a[aria-current=page]{background:var(--raise);color:var(--text);box-shadow:inset 3px 0 0 var(--signal)}
+aside .badge{margin-left:auto;font:600 12px/18px var(--mono);color:var(--on-signal);background:var(--wait);border-radius:3px;padding:0 6px}
+main{flex:999 1 560px;min-width:0;padding:28px 32px 48px;display:flex;flex-direction:column;gap:22px}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px}.head .right{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flow span.s{display:inline-flex;flex-direction:column;padding:7px 10px;border:1px solid var(--rule2);border-radius:4px;background:var(--ink);font-size:13px}
+.flow span.s i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--soft)}
+.k-write,.k-postcondition,.k-run_completed,.k-photo_verification,.k-confirmation_verified{color:var(--grn)}
+.k-blocked,.k-rejected,.k-alert,.k-fields_rejected{color:#FF8A7E}.k-approval_requested,.k-approval_decided{color:var(--yel)}
+section[data-view]{display:flex;flex-direction:column;gap:22px}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><span style="width:14px;height:14px;background:var(--signal);border-radius:2px;display:inline-block;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)" aria-hidden="true"></span><span style="font:700 18px/1 var(--cond)">RackSide</span></div>
+  <nav aria-label="Console" style="display:flex;flex-direction:column;gap:4px">
+    <a href="#overview">Overview</a><a href="#evidence">Evidence</a><a href="/approve" target="_blank">Approvals<span class="badge" id="apBadge" hidden></span></a><a href="#sops">SOP library</a><a href="#settings">Settings</a>
+  </nav>
+</aside>
+<main>
+  <!-- OVERVIEW -->
+  <section data-view="overview">
+    <div class="head"><div><h1>Operations overview</h1><p class="muted small" style="margin:4px 0 0">Today, site CHN-1</p></div>
+      <div class="right"><span class="chip" id="lat" hidden></span></div></div>
+    <div class="hero"><div><b id="oJobs">–</b><span>jobs today</span></div><div><b id="oDone">–</b><span>done, every write read back</span></div><div><b id="oStops">–</b><span>stopped by a safety check</span></div><div><b id="oWait">–</b><span>waiting for L2</span></div></div>
+    <div class="row">
+      <div class="card" style="flex:2 1 600px"><h2>Jobs</h2><div class="scroll" style="margin:0 -12px"><table><thead><tr><th>Run</th><th>Procedure</th><th>Asset</th><th>Steps</th><th>Mode</th><th>Status</th></tr></thead><tbody id="oRuns"></tbody></table></div><p class="empty" id="oEmpty" hidden>No jobs today yet. Start one from the technician app.</p></div>
+      <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <div class="card warn" id="oApprovals"></div>
+        <div class="card"><h2>Safety stops today</h2><div id="oStopList"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVIDENCE -->
+  <section data-view="evidence" hidden>
+    <div class="head"><div style="display:flex;flex-direction:column;gap:6px"><span id="eChip"></span><h1 id="eTitle">Evidence</h1><span id="eLoc" class="mono soft small"></span></div>
+      <div class="right"><label class="field" style="flex-direction:row;align-items:center">Job <select id="eRun"></select></label>
+        <a id="eDownload" class="chip" style="height:44px;padding:0 16px;border-radius:6px;text-decoration:none;font-family:inherit">Download evidence (JSON)</a>
+        <button class="small" id="eVerify">Verify evidence chain</button></div></div>
+    <div id="eChecks" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="row">
+      <div class="card" style="flex:3 1 540px"><div style="display:flex;justify-content:space-between"><h2>Evidence timeline</h2><span class="small muted">ms</span></div>
+        <div class="scroll" style="margin:0 -12px"><table><tbody id="eTimeline"></tbody></table></div></div>
+      <div style="flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <div class="card" id="eChain"><h2>Evidence chain</h2><span class="muted small">Press Verify evidence chain to recompute every hash.</span></div>
+        <div class="card"><h2>Handover outputs</h2><div id="eHand" class="small muted">Generated from this job's evidence by Gemini.</div><button class="ghost small" id="eGen" style="align-self:flex-start">Generate handover outputs</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOP LIBRARY -->
+  <section data-view="sops" hidden>
+    <div class="head"><div><h1>SOP library</h1><p class="muted small" style="margin:4px 0 0;max-width:640px">Upload a written procedure and RackSide compiles it into a voice workflow with its own tests. Nothing runs until an engineer approves it.</p></div></div>
+    <div class="row">
+      <div class="card" style="flex:1 1 520px"><h2>Procedures</h2><div class="scroll" style="margin:0 -12px"><table><thead><tr><th>ID</th><th>Procedure</th><th>Version</th><th>Approved by</th><th>Self-tests</th></tr></thead><tbody id="sList"></tbody></table></div></div>
+      <div class="card" style="flex:1.2 1 520px" id="sCompile">
+        <h2>Compile a new SOP</h2>
+        <label class="field">SOP file (.md or .txt)<input type="file" id="sFile" accept=".md,.txt,text/plain,text/markdown" style="padding-top:9px"></label>
+        <label class="field">or paste the SOP<textarea id="sText" rows="7" placeholder="1. Identify the failed part&#10;2. ..."></textarea></label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="small" id="sGo">Compile and test</button><span id="sStatus" class="small muted" aria-live="polite"></span></div>
+        <div id="sReport"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section data-view="settings" hidden>
+    <div class="head"><div><h1>Settings</h1><p class="muted small" style="margin:4px 0 0">This deployment's configuration.</p></div></div>
+    <form id="setForm" class="row">
+      <div class="card" style="flex:1 1 380px"><h2>Jobs</h2><p class="muted small" style="margin:0">Applies to new jobs.</p>
+        <label class="field">Default mode<select id="setMode"><option value="assisted">Assisted: writes after the technician's spoken yes</option><option value="supervised">Supervised: L2 approves every job</option><option value="shadow">Shadow: the agent guides, the technician makes every change</option></select></label>
+        <label class="field">Photo match threshold (0.50 to 0.99)<input id="setConf" type="number" min="0.5" max="0.99" step="0.01"></label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:14px"><input id="setRb" type="checkbox" style="width:18px;height:18px;accent-color:var(--or)">The read-back must be spoken in full before a yes counts</label></div>
+      <div class="card" style="flex:1 1 380px"><h2>Enterprise systems</h2><p class="muted small" style="margin:0">This deployment runs against simulated systems: CMDB, array health, switch ports, power supplies, change policy, ticketing and RMA.</p>
+        <label class="field">Demo scenario<select id="setScen"></select></label>
+        <span class="small muted">Changing the scenario resets the simulated systems.</span></div>
+      <div class="card" style="flex:1 1 380px"><h2>Voice and models</h2><div id="setInfo" class="small" style="display:grid;grid-template-columns:auto 1fr;gap:8px 14px"></div></div>
+      <div class="card" style="flex:1 1 380px"><h2>Demo data</h2><p class="muted small" style="margin:0">Archives every job (kept with its evidence for audit, hidden from these screens), withdraws pending approvals and restores the sample faults.</p>
+        <button type="button" class="ghost small" id="cleanDemo" style="align-self:flex-start">Start a clean demo</button><span id="cleanMsg" class="small muted" aria-live="polite"></span></div>
+      <div style="flex:1 1 100%;display:flex;gap:12px;align-items:center"><button type="submit" class="small">Save settings</button><span id="setMsg" class="small muted" aria-live="polite"></span></div>
+    </form>
+  </section>
+</main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const J = (u, o) => fetch(u, o).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || j.reason || r.statusText); return j; });
+const STATUS = { done: ['Done', 'd-done'], blocked: ['Stopped', 'd-stopped'], verification_failed: ['Alert raised', 'd-stopped'], rolled_back: ['Undone', 'd-stopped'],
+  approval_pending: ['Waiting for L2', 'd-waiting'], awaiting_approval: ['Waiting for L2', 'd-waiting'], awaiting_photo: ['Label photo', 'd-current'], ready_to_act: ['Read-back', 'd-current'], need_fields: ['Identify', 'd-current'] };
+const st = (s) => STATUS[s] || [s, 'd-current'];
+function dots(r) {
+  let out = '';
+  for (let i = 0; i < r.steps_total; i++) {
+    const c = r.status === 'done' || i < r.step_index ? 'd-done' : i === r.step_index ? st(r.status)[1] : 'd-todo';
+    out += `<span class="dot s8 ${c}"></span>`;
+  }
+  return `<span style="display:inline-flex;gap:4px" aria-label="step ${r.step_index + 1} of ${r.steps_total}">${out}</span>`;
+}
+// ---------------- routing
+function route() {
+  const [v, arg] = (location.hash.slice(1) || 'overview').split('/');
+  document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
+  document.querySelectorAll('aside nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  ({ overview: loadOverview, evidence: () => loadEvidence(arg), sops: loadSops, settings: loadSettings }[v] || loadOverview)();
+}
+addEventListener('hashchange', route);
+// ---------------- overview
+async function loadOverview() {
+  const [o, ap] = await Promise.all([J('/api/overview'), J('/api/approvals')]);
+  $('oJobs').textContent = o.jobs; $('oDone').textContent = o.done; $('oStops').textContent = o.safety_stops; $('oWait').textContent = o.waiting_for_l2;
+  $('apBadge').hidden = !ap.length; $('apBadge').textContent = ap.length;
+  $('oEmpty').hidden = o.runs.length > 0;
+  $('oRuns').innerHTML = o.runs.map(r => `<tr><td class="mono small" style="white-space:nowrap"><a href="#evidence/${esc(r.run_id)}">${esc(r.run_id)}</a></td><td>${esc(r.title)}</td><td class="mono small soft" style="white-space:nowrap">${esc(r.location)}</td><td>${dots(r)}</td><td class="muted">${esc(r.mode)}</td><td style="white-space:nowrap"><span class="dot s8 ${st(r.status)[1]}"></span> ${esc(st(r.status)[0])}</td></tr>`).join('');
+  $('oApprovals').innerHTML = `<div style="display:flex;align-items:center;gap:8px"><span class="dot d-waiting"></span><h2>Needs approval</h2></div>` + (ap.length ? ap.map(a =>
+    `<div style="display:flex;flex-direction:column;gap:4px;padding-top:8px;border-top:1px solid var(--line2)"><span>${esc(a.summary)}</span><span class="mono small muted">${esc(a.run_id)}</span><span class="small muted">${esc(a.reasons.join('; '))}</span></div>`).join('') +
+    '<a href="/approve" target="_blank" class="chip warn" style="align-self:flex-start;height:40px;padding:0 16px;border-radius:6px;text-decoration:none;font-family:inherit">Review</a>' : '<span class="small muted">Nothing waiting.</span>');
+  $('oStopList').innerHTML = o.stops.length ? o.stops.map(s => `<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line2)"><span class="dot s8 d-stopped" style="margin-top:6px"></span><div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:14px">${esc(s.block_reason)}</span><a class="mono small" href="#evidence/${esc(s.run_id)}">${esc(s.run_id)}  ${esc(s.location)}</a></div></div>`).join('') : '<span class="small muted">None today.</span>';
+}
+// ---------------- evidence
+const KIND = { run_started: 'run started', fields_accepted: 'values heard', fields_rejected: 'value rejected', check: 'check', approval_requested: 'approval requested',
+  approval_decided: 'approval', photo_verification: 'label photo', readback_issued: 'read-back', confirmation_verified: 'yes verified', write: 'write', postcondition: 'read back',
+  blocked: 'stopped', rejected: 'call rejected', alert: 'alert', run_completed: 'done', compensated: 'undone', readback_interrupted: 'interrupted', clarification_needed: 'asked again', shadow_mode: 'shadow', run_resumed: 'resumed' };
+function detail(e) {
+  const d = e.data || {};
+  switch (e.kind) {
+    case 'run_started': return `${d.graph} v${d.version}, ${d.mode} mode`;
+    case 'fields_accepted': return Object.entries(d.fields).map(([k, v]) => `${k} ${v}`).join(', ') + ', found in the technician\'s speech';
+    case 'fields_rejected': return Object.entries(d.rejected).map(([k, v]) => `${k}: ${v}`).join('; ');
+    case 'check': return `${d.step}: ${d.outcome}${d.reason ? ', ' + d.reason : ''}`;
+    case 'approval_requested': return `${d.approval_id}: ${(d.reasons || []).join('; ')}`;
+    case 'approval_decided': return `${d.decision} by ${d.approver}${d.note ? ', note: ' + d.note : ''}`;
+    case 'photo_verification': return `${d.match ? 'match' : 'no match'}: read ${d.read && d.read.serial}, expected ${d.expected && d.expected.serial}, confidence ${d.confidence}`;
+    case 'readback_issued': return d.text;
+    case 'confirmation_verified': return `heard: "${d.heard}"`;
+    case 'write': { const ids = Object.entries(d.result).filter(([k]) => /_id$/.test(k) && k !== 'asset_id').map(([, v]) => v); return `${d.tool}${ids.length ? ': ' + ids.join(', ') : ''}${d.result.idempotent_replay ? ' (idempotent replay)' : ''}`; }
+    case 'postcondition': return `${d.action}: ${d.ok ? 'stored values match' : 'MISMATCH ' + JSON.stringify(d.diffs)}`;
+    case 'rejected': return `${d.tool} rejected by check ${d.check}: ${d.reason}`;
+    case 'blocked': case 'alert': return d.reason;
+    case 'run_completed': return d.summary;
+    case 'compensated': return `${d.action}: ${d.compensation}`;
+    default: return '';
+  }
+}
+async function loadEvidence(runId) {
+  const runs = await J('/api/runs?limit=100');
+  if (!runs.length) { $('eTitle').textContent = 'Evidence'; $('eTimeline').innerHTML = '<tr><td class="empty">No jobs yet.</td></tr>'; return; }
+  runId = runId || runs[0].run_id;
+  $('eRun').innerHTML = runs.map(r => `<option value="${esc(r.run_id)}" ${r.run_id === runId ? 'selected' : ''}>${esc(r.run_id)}  ${esc(r.title)}</option>`).join('');
+  const doc = await J(`/api/runs/${encodeURIComponent(runId)}/evidence`);
+  const r = runs.find(x => x.run_id === runId) || {};
+  const [label, cls] = st(doc.run.status);
+  $('eChip').innerHTML = `<span class="chip ${doc.run.status === 'done' ? 'ok' : cls === 'd-stopped' ? 'bad' : ''}"><span class="dot s8 ${cls}"></span>${esc(label)}</span>`;
+  $('eTitle').textContent = r.title || doc.run.graph_id; $('eLoc').textContent = `${runId}  ${r.location || ''}`;
+  $('eDownload').href = `/api/runs/${encodeURIComponent(runId)}/evidence?download=true`;
+  const writes = doc.entries.filter(e => e.kind === 'write').length, pcs = doc.entries.filter(e => e.kind === 'postcondition');
+  const allOk = writes > 0 && pcs.length === writes && pcs.every(p => p.data.ok);
+  const names = ['Step allowed', 'Every value has a source', 'Preconditions hold', 'Spoken yes verified', 'Record read back', 'Added to evidence chain'];
+  $('eChecks').innerHTML = writes ? `<span class="small muted">${allOk ? `Each of the ${writes} writes passed all six checks` : `${writes} writes made; a read-back did not match`}</span><div style="display:flex;flex-wrap:wrap;gap:8px">` +
+    names.map((n, i) => `<span class="chip ${allOk || i < 4 ? 'ok' : 'bad'}" style="height:34px;padding:0 12px;border-radius:4px"><span class="mono">${i + 1}</span>${n}</span>`).join('') + '</div>'
+    : `<span class="small muted">No writes were made in this job.${doc.run.block_reason ? ' ' + esc(doc.run.block_reason) : ''}</span>`;
+  $('eTimeline').innerHTML = doc.entries.map(e => `<tr><td class="mono small muted">${e.seq}</td><td class="k-${e.kind}" style="white-space:nowrap">${esc(KIND[e.kind] || e.kind)}</td><td>${esc(detail(e))}</td><td class="small muted" style="text-align:right">${e.data && e.data.latency_ms != null ? e.data.latency_ms : ''}</td></tr>`).join('');
+  $('eChain').innerHTML = '<h2>Evidence chain</h2><span class="muted small">Press Verify evidence chain to recompute every hash.</span>';
+  $('eHand').innerHTML = 'Generated from this job\'s evidence by Gemini.';
+  $('eRun').onchange = () => location.hash = 'evidence/' + $('eRun').value;
+  $('eVerify').onclick = async () => {
+    const d = await J(`/api/runs/${encodeURIComponent(runId)}/evidence`); const v = d.verification;
+    $('eChain').className = 'card ' + (v.ok ? 'ok' : 'bad');
+    $('eChain').innerHTML = `<h2>${v.ok ? 'Evidence chain intact' : 'Tampering detected'}</h2><span class="small soft">${v.ok ? `${v.entries} entries, each hash-linked to the one before. Editing any entry breaks the chain at that entry.` : `The chain breaks at entry ${v.first_bad_seq}.`}</span><span class="small muted">Procedure ${esc(d.run.graph_id)} v${esc(d.run.graph_version)}, graph <span class="mono">${esc(d.run.graph_hash.slice(0, 8))}</span></span>`;
+  };
+  $('eGen').onclick = async () => {
+    $('eHand').textContent = 'Generating…';
+    try { const h = await J(`/api/runs/${encodeURIComponent(runId)}/summary`, { method: 'POST' });
+      $('eHand').innerHTML = [['Change note, for engineers', h.change_note], ['Next-shift handover', h.next_shift_handover], ['Customer notice', h.customer_notice]]
+        .map(([t, b]) => `<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px"><span class="small muted">${t}</span><span style="font-size:14px;color:var(--text)">${esc(b)}</span></div>`).join('');
+    } catch (err) { $('eHand').textContent = 'Could not generate: ' + err.message; }
+  };
+}
+// ---------------- SOP library
+async function loadSops() {
+  const lib = await J('/api/sops');
+  $('sList').innerHTML = lib.procedures.map(p => `<tr><td class="mono small soft">${esc(p.source_sop || p.id)}</td><td>${esc(p.title)}</td><td class="muted">v${esc(p.version)}</td><td class="muted">${esc(p.approved_by || 'not approved')}</td><td><button class="ghost small" data-test="${esc(p.id)}">Run tests</button> <span class="small muted" data-res="${esc(p.id)}"></span></td></tr>`).join('');
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-test]'); if (!b) return;
+  const out = document.querySelector(`[data-res="${b.dataset.test}"]`); out.textContent = 'Running…';
+  const r = await J(`/api/sops/${encodeURIComponent(b.dataset.test)}/test`, { method: 'POST' });
+  out.innerHTML = `<span style="color:${r.all_pass && !r.lint.length ? 'var(--grn)' : '#FF8A7E'}">${r.passed} of ${r.total} pass</span>`;
+});
+$('sFile').onchange = async () => { const f = $('sFile').files[0]; if (f) $('sText').value = await f.text(); };
+function renderDraft(d) {
+  const K = { ask: 'var(--soft)', check: 'var(--soft)', approve: 'var(--yel)', verify: 'var(--grn)', act: 'var(--or)', confirm: 'var(--soft)' };
+  const steps = (d.graph && d.graph.steps) || [];
+  const ok = d.status === 'ready_for_approval', t = d.self_tests || { passed: 0, total: 0, results: [] };
+  const label = { ready_for_approval: ['Ready for approval', 'warn'], tests_failed: ['Self-tests failing', 'bad'], unsafe: ['Missing safety steps', 'bad'], invalid: ['Could not compile', 'bad'], published: ['Published', 'ok'] }[d.status] || [d.status, ''];
+  $('sReport').innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line2);padding-top:14px">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><strong style="font-size:17px">${esc((d.graph && d.graph.title) || 'Draft')}</strong><span class="chip ${label[1]}">${label[0]}</span><span class="small muted">${d.compile_seconds ? `compiled in ${d.compile_seconds} s` : ''}</span></div>
+    ${d.error ? `<span class="err">${esc(d.error)}</span>` : ''}
+    <div class="flow">${steps.map(s => `<span class="s"><i style="color:${K[s.type] || 'var(--soft)'}">${esc(s.type)}</i>${esc(s.id.replace(/_/g, ' '))}</span>`).join('<span class="muted" aria-hidden="true">›</span>')}</div>
+    ${(d.safety_violations || []).map(v => `<div style="display:flex;gap:10px"><span class="dot s8 d-stopped" style="margin-top:6px"></span><span>${esc(v)}</span></div>`).join('')}
+    ${(d.warnings || []).map(v => `<div style="display:flex;gap:10px"><span class="dot s8 d-waiting" style="margin-top:6px"></span><span>${esc(v)}</span></div>`).join('')}
+    <span class="small muted">Self-tests: ${t.passed} of ${t.total} pass</span>
+    ${(t.results || []).map(r => `<div style="display:flex;gap:10px;font-size:14px"><span class="dot s8 ${r.pass ? 'd-done' : 'd-stopped'}" style="margin-top:6px"></span><span>${esc(r.name)}: expected ${esc(r.expected)}, got ${esc(r.got || r.error)}</span></div>`).join('')}
+    <label class="field">Approver name<input id="sWho" placeholder="Name and role"></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="small" id="sPub">Approve and publish</button><button class="ghost small" id="sRetest">Run tests again</button><span id="sPubMsg" class="small" aria-live="polite"></span></div></div>`;
+  try { $('sWho').value = localStorage.getItem('rs_approver') || ''; } catch (_) {}
+  $('sPub').onclick = async () => {
+    try { const r = await J(`/api/sops/drafts/${d.draft_id}/publish`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ approver: $('sWho').value }) });
+      $('sPubMsg').innerHTML = `<span style="color:var(--grn)">Published ${esc(r.graph_id)} v${r.version}. Technicians can run it now.</span>`; loadSops();
+    } catch (err) { $('sPubMsg').innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  };
+  $('sRetest').onclick = async () => renderDraft({ ...(await J(`/api/sops/drafts/${d.draft_id}/test`, { method: 'POST' })), draft_id: d.draft_id });
+}
+$('sGo').onclick = async () => {
+  $('sReport').innerHTML = ''; $('sGo').disabled = true;
+  try {
+    const start = await J('/api/sops/compile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sop: $('sText').value, name: $('sFile').files[0] && $('sFile').files[0].name }) });
+    const t0 = Date.now(); let d = start;
+    while (d.status === 'compiling') {
+      $('sStatus').textContent = `Compiling with Gemini and running self-tests… ${Math.round((Date.now() - t0) / 1000)} s`;
+      await new Promise(r => setTimeout(r, 2500));
+      d = await J(`/api/sops/drafts/${start.draft_id}`);
+    }
+    $('sStatus').textContent = '';
+    if (d.status === 'failed') { $('sStatus').innerHTML = `<span class="err">${esc(d.error)}</span> <span class="small muted">Try again in a minute.</span>`; return; }
+    renderDraft({ ...d, draft_id: start.draft_id });
+  } catch (err) { $('sStatus').innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  finally { $('sGo').disabled = false; }
+};
+// ---------------- settings
+async function loadSettings() {
+  const s = await J('/api/settings');
+  $('setMode').value = s.default_mode; $('setConf').value = s.photo_confidence; $('setRb').checked = s.require_spoken_readback;
+  $('setScen').innerHTML = Object.entries(s.scenarios).map(([k, v]) => `<option value="${esc(k)}" ${k === s.scenario ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  $('setInfo').innerHTML = [['Voice', `Gemini Live API, ${s.live_model}`], ['Region', s.live_location], ['Photo, compiler, summaries', s.text_model],
+    ['Language', 'Answers in the language the technician speaks. Screens stay in English.'], ['Evidence store', s.store === 'firestore' ? 'Firestore' : 'Local files'],
+    ['Procedures', 'HMAC-signed at approval; an edited procedure will not load']].map(([a, b]) => `<span class="muted">${a}</span><span>${esc(b)}</span>`).join('');
+}
+$('cleanDemo').onclick = async () => {
+  $('cleanDemo').disabled = true;
+  try { const r = await J('/api/demo/reset', { method: 'POST' }); $('cleanMsg').innerHTML = `<span style="color:var(--grn)">Clean demo ready: ${r.archived} jobs archived, ${r.faults} faults open.</span>`; }
+  catch (err) { $('cleanMsg').innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  finally { $('cleanDemo').disabled = false; }
+};
+$('setForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try { await J('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ default_mode: $('setMode').value, photo_confidence: parseFloat($('setConf').value), require_spoken_readback: $('setRb').checked, scenario: $('setScen').value }) });
+    $('setMsg').innerHTML = '<span style="color:var(--grn)">Settings saved</span>';
+  } catch (err) { $('setMsg').innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+};
+// ---------------- live updates
+const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+let refreshT;
+function live() {
+  const w = new WebSocket(`${proto}://${location.host}/ws/console`);
+  w.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.type === 'latency') { $('lat').hidden = false; $('lat').textContent = `Last voice reply ${msg.ms} ms`; }
+    clearTimeout(refreshT); refreshT = setTimeout(() => { const v = (location.hash.slice(1) || 'overview').split('/')[0]; if (v === 'overview') loadOverview(); if (v === 'evidence' && msg.entry && $('eRun').value === msg.entry.run_id) loadEvidence(msg.entry.run_id); }, 400);
+  };
+  w.onclose = () => setTimeout(live, 1500);
+}
+live(); route(); setInterval(() => { if ((location.hash.slice(1) || 'overview') === 'overview') loadOverview(); }, 5000);
+</script>
+</body>
+</html>
