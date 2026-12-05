@@ -1,0 +1,7 @@
+data/
+bench/*.wav
+bench/results.json
+__pycache__/
+*.pyc
+.env
+graphs/compiled/
