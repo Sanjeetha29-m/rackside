@@ -1,0 +1,6 @@
+google-genai>=1.40
+fastapi>=0.110
+uvicorn[standard]>=0.29
+google-cloud-firestore>=2.16
+numpy>=1.26
+pytest>=8.0
