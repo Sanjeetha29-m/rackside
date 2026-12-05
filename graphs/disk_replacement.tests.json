@@ -1,0 +1,126 @@
+[
+  {
+    "name": "happy path",
+    "scenario": "clean",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "expect_status": "done"
+  },
+  {
+    "name": "freeze, L2 approves",
+    "scenario": "freeze",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "approve": true,
+    "expect_status": "done"
+  },
+  {
+    "name": "freeze, L2 rejects",
+    "scenario": "freeze",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "approve": false,
+    "expect_status": "blocked",
+    "reason_contains": "rejected"
+  },
+  {
+    "name": "freeze, waiting for L2",
+    "scenario": "freeze",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "expect_status": "approval_pending"
+  },
+  {
+    "name": "rebuild in progress is refused",
+    "scenario": "rebuild",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "expect_status": "blocked",
+    "reason_contains": "rebuilding"
+  },
+  {
+    "name": "healthy slot is refused",
+    "scenario": "healthy_slot",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "expect_status": "blocked",
+    "reason_contains": "healthy drive"
+  },
+  {
+    "name": "duplicate RMA escalates",
+    "scenario": "duplicate",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "expect_status": "approval_pending"
+  },
+  {
+    "name": "wrong label photo stops the job",
+    "scenario": "clean",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "photo_serial": "SN7008X0296",
+    "expect_status": "blocked",
+    "reason_contains": "does not match"
+  },
+  {
+    "name": "ambiguous slot asks for enclosure",
+    "scenario": "ambiguous",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "followup": {
+      "say": "enclosure onnu",
+      "fields": {
+        "enclosure": "1"
+      }
+    },
+    "expect_status": "done"
+  },
+  {
+    "name": "read-back mismatch alerts L2",
+    "scenario": "readback_mismatch",
+    "fields": {
+      "rack": "B-16",
+      "slot": "7"
+    },
+    "say": "B pathinaaru rack la ezhu slot disk amber-la irukku",
+    "expect_status": "verification_failed"
+  },
+  {
+    "name": "unknown location is refused",
+    "scenario": "clean",
+    "fields": {
+      "rack": "B-99",
+      "slot": "7"
+    },
+    "say": "B 99 rack slot 7",
+    "expect_status": "blocked",
+    "reason_contains": "no drive"
+  }
+]

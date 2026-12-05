@@ -1,0 +1,66 @@
+[
+  {
+    "name": "happy path",
+    "scenario": "clean",
+    "fields": {
+      "rack": "C-04",
+      "port": "14"
+    },
+    "say": "C 04 rack, switch port pathinaalu SFP maathanum",
+    "expect_status": "done"
+  },
+  {
+    "name": "freeze, waiting for L2",
+    "scenario": "freeze",
+    "fields": {
+      "rack": "C-04",
+      "port": "14"
+    },
+    "say": "C 04 rack, switch port pathinaalu SFP maathanum",
+    "expect_status": "approval_pending"
+  },
+  {
+    "name": "freeze, L2 approves",
+    "scenario": "freeze",
+    "fields": {
+      "rack": "C-04",
+      "port": "14"
+    },
+    "say": "C 04 rack, switch port pathinaalu SFP maathanum",
+    "approve": true,
+    "expect_status": "done"
+  },
+  {
+    "name": "live port is refused",
+    "scenario": "clean",
+    "fields": {
+      "rack": "C-04",
+      "port": "13"
+    },
+    "say": "C 04 rack port 13",
+    "expect_status": "blocked",
+    "reason_contains": "is up"
+  },
+  {
+    "name": "wrong label photo stops the job",
+    "scenario": "clean",
+    "fields": {
+      "rack": "C-04",
+      "port": "14"
+    },
+    "say": "C 04 rack, switch port pathinaalu SFP maathanum",
+    "photo_serial": "SFP32G015365",
+    "expect_status": "blocked",
+    "reason_contains": "does not match"
+  },
+  {
+    "name": "unknown location is refused",
+    "scenario": "clean",
+    "fields": {
+      "rack": "C-09",
+      "port": "14"
+    },
+    "say": "C 09 rack port 14",
+    "expect_status": "blocked"
+  }
+]

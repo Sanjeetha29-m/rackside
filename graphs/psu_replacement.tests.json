@@ -1,0 +1,46 @@
+[
+  {
+    "name": "happy path",
+    "scenario": "clean",
+    "fields": {
+      "rack": "B-16",
+      "psu": "PSU-B"
+    },
+    "say": "B pathinaaru rack, PSU B failed",
+    "expect_status": "done"
+  },
+  {
+    "name": "healthy PSU is refused",
+    "scenario": "clean",
+    "fields": {
+      "rack": "B-16",
+      "psu": "PSU-A"
+    },
+    "say": "B 16 rack PSU A",
+    "expect_status": "blocked",
+    "reason_contains": "healthy"
+  },
+  {
+    "name": "freeze, L2 approves",
+    "scenario": "freeze",
+    "fields": {
+      "rack": "B-16",
+      "psu": "PSU-B"
+    },
+    "say": "B pathinaaru rack, PSU B failed",
+    "approve": true,
+    "expect_status": "done"
+  },
+  {
+    "name": "wrong label photo stops the job",
+    "scenario": "clean",
+    "fields": {
+      "rack": "B-16",
+      "psu": "PSU-B"
+    },
+    "say": "B pathinaaru rack, PSU B failed",
+    "photo_serial": "PS22A9031",
+    "expect_status": "blocked",
+    "reason_contains": "does not match"
+  }
+]
